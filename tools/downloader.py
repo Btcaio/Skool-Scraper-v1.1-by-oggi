@@ -67,7 +67,7 @@ def get_requests_session():
 def sanitize_filename(name):
     # Remove emojis and illegal chars
     clean = re.sub(r'[^\x00-\x7F]+', '', str(name))
-    clean = re.sub(r'[<>:"/\\|?*]', '', clean).strip()
+    clean = re.sub(r'[<>:"/\\|?*]', '', clean).strip('. ')
     return clean[:100]
 
 def download_file(url, folder, filename, session=None, retries=3):
@@ -186,7 +186,7 @@ def download_video(url, output_path, retries=3):
         try:
             flush_print(f"      [VIDEO] Downloading (Attempt {attempt+1}/{retries}): {url}")
             # Explicit template for output path to ensure extension handling
-            cmd = ["yt-dlp", "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best", "--no-warnings", "-o", f"{str(output_path)}.%(ext)s", url]
+            cmd = ["yt-dlp", "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b", "--merge-output-format", "mp4/mkv", "--no-warnings", "-o", f"{str(output_path)}.%(ext)s", url]
             if COOKIES_NETSCAPE.exists():
                 cmd.extend(["--cookies", str(COOKIES_NETSCAPE)])
             
@@ -265,7 +265,18 @@ def downloader():
         flush_print(f"\n📖 [COURSE] {cname}")
         c_path = output_base / cname
         os.makedirs(c_path, exist_ok=True)
-        for node in course.get('details', {}).get('hierarchy', []):
+        
+        details = course.get('details', {})
+        hierarchy = details.get('hierarchy', [])
+        
+        # Fallback for alternative Skool course map structures
+        if not hierarchy:
+            sets = details.get('sets', [])
+            modules = details.get('modules', [])
+            if sets or modules:
+                hierarchy = modules + sets
+
+        for node in hierarchy:
             process_node(node, c_path, session)
     flush_print("\n✅ CONTENT RE-PARSE COMPLETE!")
 
